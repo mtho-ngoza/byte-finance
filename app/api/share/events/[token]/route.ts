@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { findEventByShareToken } from '@/lib/share-auth';
+import { getAdminDb } from '@/lib/firebase-admin';
 import type { EventTodo } from '@/types';
 
 /**
@@ -24,7 +25,16 @@ export async function GET(
   const todos = eventData.todos || [];
   const contributions = eventData.contributions || [];
   const linkedProjectId = eventData.linkedProjectId || null;
-  const linkedProjectName = eventData.linkedProjectName || null;
+
+  // Fetch project name if linked but name not stored (for backward compatibility)
+  let linkedProjectName = eventData.linkedProjectName || null;
+  if (linkedProjectId && !linkedProjectName) {
+    const db = getAdminDb();
+    const projectDoc = await db.collection(`users/${userId}/projects`).doc(linkedProjectId).get();
+    if (projectDoc.exists) {
+      linkedProjectName = projectDoc.data()?.name || null;
+    }
+  }
 
   // Compute totals
   let totalQuoted = 0;
