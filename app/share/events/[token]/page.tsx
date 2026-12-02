@@ -494,9 +494,15 @@ export default function SharedEventPage({ params }: SharedEventPageProps) {
             </p>
           )}
           {event.linkedProjectName && (
-            <p className="text-xs text-text-secondary mt-0.5">
-              Linked project: {event.linkedProjectName}
-            </p>
+            <Link
+              href={`/share/projects/via-event/${token}`}
+              className="text-xs text-primary hover:underline mt-0.5 inline-flex items-center gap-1"
+            >
+              <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+              </svg>
+              View project: {event.linkedProjectName}
+            </Link>
           )}
           {event.description && (
             <p className="text-sm text-text-secondary mt-1">{event.description}</p>
