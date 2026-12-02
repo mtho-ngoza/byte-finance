@@ -8,6 +8,10 @@ import type { EventItem, EventPayment } from '@/types';
 /**
  * DELETE /api/events/[id]/items/[itemId]/payments/[paymentId]
  * Remove a payment from an item
+ *
+ * If the payment was funded from a project, this will also:
+ * - Remove the corresponding project transaction
+ * - Restore the amount to the project balance
  */
 export async function DELETE(
   request: NextRequest,
@@ -27,7 +31,8 @@ export async function DELETE(
     return NextResponse.json({ error: 'Event not found' }, { status: 404 });
   }
 
-  const items = doc.data()?.items || [];
+  const eventData = doc.data()!;
+  const items = eventData.items || [];
   const itemIndex = items.findIndex((i: EventItem) => i.id === itemId);
 
   if (itemIndex === -1) {
@@ -41,10 +46,40 @@ export async function DELETE(
     return NextResponse.json({ error: 'Payment not found' }, { status: 404 });
   }
 
-  // Get payment amount before removing
-  const deletedPayment = item.payments[paymentIndex];
+  // Get payment details before removing
+  const deletedPayment = item.payments[paymentIndex] as EventPayment & {
+    fundedFromProject?: boolean;
+    projectTransactionId?: string;
+  };
 
-  // Remove payment
+  // If payment was funded from project, reverse the transaction
+  if (deletedPayment.fundedFromProject && deletedPayment.projectTransactionId && eventData.linkedProjectId) {
+    const projectRef = db.collection(`users/${userId}/projects`).doc(eventData.linkedProjectId);
+    const projectDoc = await projectRef.get();
+
+    if (projectDoc.exists) {
+      const projectData = projectDoc.data()!;
+      const transactions = projectData.transactions || [];
+
+      // Remove the matching transaction
+      const txnIndex = transactions.findIndex(
+        (t: { id: string }) => t.id === deletedPayment.projectTransactionId
+      );
+
+      if (txnIndex !== -1) {
+        transactions.splice(txnIndex, 1);
+
+        // Restore balance and update transactions
+        await projectRef.update({
+          transactions,
+          currentAmount: FieldValue.increment(deletedPayment.amount),
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+      }
+    }
+  }
+
+  // Remove payment from event item
   item.payments.splice(paymentIndex, 1);
 
   // Update item status based on remaining payments
@@ -67,7 +102,7 @@ export async function DELETE(
     actorId: userId,
     targetId: itemId,
     targetName: item.name,
-    details: { amount: deletedPayment.amount, paymentId },
+    details: { amount: deletedPayment.amount, paymentId, refundedToProject: deletedPayment.fundedFromProject },
   });
 
   await docRef.update({
@@ -76,5 +111,5 @@ export async function DELETE(
     updatedAt: FieldValue.serverTimestamp(),
   });
 
-  return NextResponse.json({ success: true });
+  return NextResponse.json({ success: true, refundedToProject: deletedPayment.fundedFromProject });
 }

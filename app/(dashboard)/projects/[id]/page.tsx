@@ -216,6 +216,10 @@ export default function ProjectDetailPage({ params }: ProjectDetailPageProps) {
   const totalPayments = filteredTransactions
     .filter(t => t.type === 'payment')
     .reduce((sum, t) => sum + t.amount, 0);
+  const totalEventPayments = filteredTransactions
+    .filter(t => t.type === 'event_payment')
+    .reduce((sum, t) => sum + t.amount, 0);
+  const totalOutflows = totalPayments + totalEventPayments;
 
   // Clear all filters
   const clearFilters = () => {
@@ -299,9 +303,19 @@ export default function ProjectDetailPage({ params }: ProjectDetailPageProps) {
           </div>
           <div className="flex-1">
             <p className="text-xs text-text-secondary">Total Out</p>
-            <p className="text-sm font-medium text-error">-<AmountDisplay amount={totalPayments} size="sm" /></p>
+            <p className="text-sm font-medium text-error">-<AmountDisplay amount={totalOutflows} size="sm" /></p>
           </div>
         </div>
+        {totalEventPayments > 0 && (
+          <div className="flex gap-4 mt-2 text-xs text-text-secondary">
+            <div className="flex-1">
+              <span>Direct: <AmountDisplay amount={totalPayments} size="xs" className="inline" /></span>
+            </div>
+            <div className="flex-1">
+              <span>Events: <AmountDisplay amount={totalEventPayments} size="xs" className="inline text-primary" /></span>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Linked Events */}
@@ -393,7 +407,8 @@ export default function ProjectDetailPage({ params }: ProjectDetailPageProps) {
           >
             <option value="all">All Types</option>
             <option value="contribution">Contributions</option>
-            <option value="payment">Payments</option>
+            <option value="payment">Direct Payments</option>
+            <option value="event_payment">Event Payments</option>
           </select>
 
           {/* Contributor Filter */}
@@ -466,7 +481,7 @@ function TransactionCard({
   onEdit,
   onDelete,
 }: {
-  transaction: Partial<ProjectTransaction> & { id: string };
+  transaction: Partial<ProjectTransaction> & { id: string; eventId?: string; eventItemName?: string };
   parseDate: (d: unknown) => Date;
   onEdit: () => void;
   onDelete: () => void;
@@ -475,6 +490,7 @@ function TransactionCard({
   const date = parseDate(transaction.date);
   const dayLabel = date.getDate();
   const isContribution = transaction.type === 'contribution';
+  const isEventPayment = transaction.type === 'event_payment';
 
   if (confirmDelete) {
     return (
@@ -508,9 +524,20 @@ function TransactionCard({
       {/* Details */}
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium text-text-primary truncate">{transaction.description}</p>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           {transaction.contributorName && (
             <p className="text-xs text-text-secondary">From: {transaction.contributorName}</p>
+          )}
+          {isEventPayment && transaction.eventId && (
+            <Link
+              href={`/events/${transaction.eventId}`}
+              className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+            >
+              <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+              Event
+            </Link>
           )}
           {transaction.receiptId && (
             <Link
@@ -527,30 +554,36 @@ function TransactionCard({
       </div>
 
       {/* Amount */}
-      <div className={`text-sm font-semibold shrink-0 ${isContribution ? 'text-success' : 'text-error'}`}>
+      <div className={`text-sm font-semibold shrink-0 ${isContribution ? 'text-success' : isEventPayment ? 'text-primary' : 'text-error'}`}>
         {isContribution ? '+' : '-'}<AmountDisplay amount={transaction.amount ?? 0} size="sm" />
       </div>
 
-      {/* Action buttons - always visible */}
+      {/* Action buttons - always visible (but limited for event payments) */}
       <div className="flex shrink-0">
-        <button
-          onClick={onEdit}
-          className="p-1.5 rounded text-text-secondary/50 hover:text-text-secondary hover:bg-background"
-          title="Edit"
-        >
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-            <path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-          </svg>
-        </button>
-        <button
-          onClick={() => setConfirmDelete(true)}
-          className="p-1.5 rounded text-text-secondary/50 hover:text-error hover:bg-background"
-          title="Delete"
-        >
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-          </svg>
-        </button>
+        {isEventPayment ? (
+          <span className="text-xs text-text-secondary/50 px-2">via event</span>
+        ) : (
+          <>
+            <button
+              onClick={onEdit}
+              className="p-1.5 rounded text-text-secondary/50 hover:text-text-secondary hover:bg-background"
+              title="Edit"
+            >
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                <path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+              </svg>
+            </button>
+            <button
+              onClick={() => setConfirmDelete(true)}
+              className="p-1.5 rounded text-text-secondary/50 hover:text-error hover:bg-background"
+              title="Delete"
+            >
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+            </button>
+          </>
+        )}
       </div>
     </div>
   );
@@ -683,12 +716,37 @@ function EditTransactionForm({
   onCancel: () => void;
 }) {
   const { toast } = useToast();
-  const [type, setType] = useState<'contribution' | 'payment'>(transaction.type ?? 'contribution');
+  const isEventPayment = transaction.type === 'event_payment';
+  const initialType = isEventPayment ? 'payment' : (transaction.type ?? 'contribution');
+  const [type, setType] = useState<'contribution' | 'payment'>(initialType as 'contribution' | 'payment');
   const [amount, setAmount] = useState(transaction.amount ?? 0);
   const [description, setDescription] = useState(transaction.description ?? '');
   const [contributorName, setContributorName] = useState(transaction.contributorName || '');
   const [date, setDate] = useState(parseDate(transaction.date).toISOString().split('T')[0]);
   const [saving, setSaving] = useState(false);
+
+  // Event payments cannot be edited (they're synced from events)
+  if (isEventPayment) {
+    return (
+      <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center z-50">
+        <div className="bg-surface border border-border rounded-t-2xl sm:rounded-xl w-full sm:max-w-md p-4 space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-base font-semibold text-text-primary">Event Payment</h3>
+            <button type="button" onClick={onCancel} className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-background text-text-secondary">
+              ✕
+            </button>
+          </div>
+          <p className="text-sm text-text-secondary">
+            This payment is linked to an event and cannot be edited directly.
+            To modify or delete it, go to the linked event.
+          </p>
+          <button onClick={onCancel} className="w-full py-2.5 rounded-lg border border-border text-text-secondary text-sm font-medium">
+            Close
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

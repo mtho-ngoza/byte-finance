@@ -1,13 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/auth';
 import { getAdminDb } from '@/lib/firebase-admin';
-import { FieldValue } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { createActivityEntry } from '@/lib/event-activity';
 import type { EventItem, EventPayment } from '@/types';
 
 /**
  * POST /api/events/[id]/items/[itemId]/payments
  * Add a payment to an item
+ *
+ * If fundedFromProject is true and the event has a linkedProjectId,
+ * this will also create a corresponding transaction on the project.
  */
 export async function POST(
   request: NextRequest,
@@ -33,7 +36,8 @@ export async function POST(
     return NextResponse.json({ error: 'Event not found' }, { status: 404 });
   }
 
-  const items = doc.data()?.items || [];
+  const eventData = doc.data()!;
+  const items = eventData.items || [];
   const itemIndex = items.findIndex((i: EventItem) => i.id === itemId);
 
   if (itemIndex === -1) {
@@ -55,13 +59,66 @@ export async function POST(
 
   // Generate payment ID
   const paymentId = `pay-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const paymentDate = body.date ? new Date(body.date) : new Date();
 
-  const newPayment = {
+  // Handle project funding sync
+  let projectTransactionId: string | null = null;
+  const fundedFromProject = body.fundedFromProject === true;
+  const linkedProjectId = eventData.linkedProjectId;
+
+  if (fundedFromProject && linkedProjectId) {
+    // Check if project exists and has sufficient funds
+    const projectRef = db.collection(`users/${userId}/projects`).doc(linkedProjectId);
+    const projectDoc = await projectRef.get();
+
+    if (!projectDoc.exists) {
+      return NextResponse.json(
+        { error: 'Linked project not found' },
+        { status: 400 }
+      );
+    }
+
+    const projectData = projectDoc.data()!;
+    if (projectData.currentAmount < body.amount) {
+      return NextResponse.json(
+        { error: `Insufficient project funds. Available: R${(projectData.currentAmount / 100).toFixed(2)}` },
+        { status: 400 }
+      );
+    }
+
+    // Create project transaction
+    projectTransactionId = `txn-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const projectTransaction = {
+      id: projectTransactionId,
+      type: 'event_payment',
+      amount: body.amount,
+      description: `${eventData.name}: ${item.name}`,
+      date: Timestamp.fromDate(paymentDate),
+      eventId: id,
+      eventPaymentId: paymentId,
+      eventItemName: item.name,
+      receiptId: body.receiptId || null,
+    };
+
+    // Update project: add transaction and decrement balance
+    const projectTransactions = projectData.transactions || [];
+    projectTransactions.push(projectTransaction);
+
+    await projectRef.update({
+      transactions: projectTransactions,
+      currentAmount: FieldValue.increment(-body.amount),
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+  }
+
+  const newPayment: Record<string, unknown> = {
     id: paymentId,
     amount: body.amount,
-    date: body.date ? new Date(body.date) : new Date(),
+    date: paymentDate,
     note: body.note?.trim() || null,
     receiptId: body.receiptId || null,
+    fundedFromProject: fundedFromProject && linkedProjectId ? true : null,
+    projectTransactionId: projectTransactionId,
   };
 
   // Add payment to item
@@ -85,7 +142,7 @@ export async function POST(
     actorId: userId,
     targetId: itemId,
     targetName: item.name,
-    details: { amount: body.amount, paymentId },
+    details: { amount: body.amount, paymentId, fundedFromProject: fundedFromProject && linkedProjectId },
   });
 
   await docRef.update({

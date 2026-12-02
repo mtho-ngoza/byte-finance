@@ -195,12 +195,16 @@ export interface Project {
   // Transaction history
   transactions: Array<{
     id: string;
-    type: 'contribution' | 'payment';
+    type: 'contribution' | 'payment' | 'event_payment';
     amount: number;                 // cents (positive for both)
     contributorName?: string;       // Who contributed (for contributions)
     description: string;            // What this is for
     receiptId?: string;             // Receipt (for payments)
     date: Timestamp;
+    // Event payment link (for event_payment type)
+    eventId?: string;
+    eventPaymentId?: string;
+    eventItemName?: string;
   }>;
 
   // Status
@@ -222,12 +226,16 @@ export interface Project {
 export interface ProjectTransaction {
   id: string;
   projectId: string;                // Which project this belongs to
-  type: 'contribution' | 'payment'; // Money IN or money OUT
+  type: 'contribution' | 'payment' | 'event_payment'; // Money IN, money OUT, or event-linked OUT
   amount: number;                   // Amount in cents (always positive)
   contributorName?: string;         // "Uncle Joe", "Sister" (optional for privacy)
   description: string;              // "First installment", "Deposit", etc.
   receiptId?: string;               // Linked receipt (for payments)
   date: Timestamp;                  // Transaction date (can be backdated)
+  // Event payment link (for event_payment type)
+  eventId?: string;                 // Linked event ID
+  eventPaymentId?: string;          // Linked event payment ID
+  eventItemName?: string;           // Item name for display (denormalized)
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }
@@ -321,6 +329,9 @@ export interface EventPayment {
   date: Timestamp;
   note?: string;                    // "Deposit", "Final payment"
   receiptId?: string;               // Optional link to receipt
+  // Project funding link
+  fundedFromProject?: boolean;      // Whether this payment comes from linked project pool
+  projectTransactionId?: string;    // Reference to project transaction (if funded from project)
 }
 
 /**

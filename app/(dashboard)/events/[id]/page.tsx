@@ -764,6 +764,9 @@ export default function EventDetailPage({ params }: EventDetailPageProps) {
       {showAddPayment && (
         <PaymentForm
           item={allItems.find(i => i.id === showAddPayment)!}
+          linkedProjectId={event.linkedProjectId}
+          linkedProjectName={linkedProject?.name}
+          projectBalance={linkedProject?.currentAmount}
           onSave={(data) => handleAddPayment(showAddPayment, data)}
           onCancel={() => setShowAddPayment(null)}
         />

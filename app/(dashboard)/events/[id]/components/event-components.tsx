@@ -610,11 +610,14 @@ export function ItemForm({ item, categoryId, categories, onSave, onCancel }: Ite
 // ============================================================================
 interface PaymentFormProps {
   item: EventItem;
-  onSave: (data: { amount: number; note: string; date: string }) => Promise<void>;
+  linkedProjectId?: string;
+  linkedProjectName?: string;
+  projectBalance?: number;
+  onSave: (data: { amount: number; note: string; date: string; fundedFromProject?: boolean }) => Promise<void>;
   onCancel: () => void;
 }
 
-export function PaymentForm({ item, onSave, onCancel }: PaymentFormProps) {
+export function PaymentForm({ item, linkedProjectId, linkedProjectName, projectBalance, onSave, onCancel }: PaymentFormProps) {
   const subtotal = item.unitPrice * item.quantity;
   const totalPaid = (item.payments || []).reduce((sum, p) => sum + p.amount, 0);
   const remaining = subtotal - totalPaid;
@@ -622,13 +625,18 @@ export function PaymentForm({ item, onSave, onCancel }: PaymentFormProps) {
   const [amount, setAmount] = useState(0);
   const [note, setNote] = useState('');
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
+  const [fundedFromProject, setFundedFromProject] = useState(!!linkedProjectId);
   const [saving, setSaving] = useState(false);
+
+  const hasProject = !!linkedProjectId;
+  const insufficientFunds = hasProject && fundedFromProject && projectBalance !== undefined && amount > projectBalance;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (insufficientFunds) return;
     setSaving(true);
     try {
-      await onSave({ amount, note, date });
+      await onSave({ amount, note, date, fundedFromProject: hasProject ? fundedFromProject : undefined });
     } finally {
       setSaving(false);
     }
@@ -660,6 +668,29 @@ export function PaymentForm({ item, onSave, onCancel }: PaymentFormProps) {
             </button>
           </div>
 
+          {hasProject && (
+            <div className="bg-background rounded-lg p-3 space-y-2">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={fundedFromProject}
+                  onChange={(e) => setFundedFromProject(e.target.checked)}
+                  className="w-4 h-4 rounded border-border text-primary focus:ring-primary"
+                />
+                <span className="text-sm text-text-primary">Fund from project pool</span>
+              </label>
+              {fundedFromProject && (
+                <div className="text-xs text-text-secondary pl-6">
+                  <p>{linkedProjectName || 'Linked Project'}</p>
+                  <p>Available: <AmountDisplay amount={projectBalance ?? 0} size="xs" className={insufficientFunds ? 'text-error' : ''} /></p>
+                  {insufficientFunds && (
+                    <p className="text-error mt-1">Insufficient funds in project pool</p>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
           <div>
             <label className="block text-xs text-text-secondary mb-1">Note (optional)</label>
             <input
@@ -676,7 +707,7 @@ export function PaymentForm({ item, onSave, onCancel }: PaymentFormProps) {
             <button type="button" onClick={onCancel} className="flex-1 py-2.5 rounded-lg border border-border text-text-secondary text-sm font-medium">
               Cancel
             </button>
-            <button type="submit" disabled={saving || amount <= 0} className="flex-1 py-2.5 rounded-lg bg-primary text-background font-medium text-sm disabled:opacity-50">
+            <button type="submit" disabled={saving || amount <= 0 || insufficientFunds} className="flex-1 py-2.5 rounded-lg bg-primary text-background font-medium text-sm disabled:opacity-50">
               {saving ? 'Adding...' : 'Add Payment'}
             </button>
           </div>
