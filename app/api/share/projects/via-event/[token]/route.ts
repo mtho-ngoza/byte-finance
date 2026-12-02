@@ -72,10 +72,11 @@ export async function GET(
       // Only show contributions (not payments/withdrawals) for transparency
       contributions: transactions
         .filter((t: { type: string }) => t.type === 'contribution')
-        .map((t: { id: string; amount: number; description?: string; date: unknown }) => ({
+        .map((t: { id: string; amount: number; description?: string; contributorName?: string; date: unknown }) => ({
           id: t.id,
           amount: t.amount,
           description: t.description,
+          contributorName: t.contributorName,
           date: t.date,
         })),
       // Event context

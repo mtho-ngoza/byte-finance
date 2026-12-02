@@ -12,6 +12,7 @@ interface Contribution {
   id: string;
   amount: number;
   description?: string;
+  contributorName?: string;
   date: unknown;
 }
 
@@ -235,8 +236,11 @@ export default function SharedProjectPage({ params }: SharedProjectPageProps) {
                   <div key={contribution.id} className="p-3 flex items-center justify-between">
                     <div>
                       <p className="text-sm font-medium text-text-primary">
-                        {contribution.description || 'Contribution'}
+                        {contribution.contributorName || 'Anonymous'}
                       </p>
+                      {contribution.description && (
+                        <p className="text-xs text-text-primary">{contribution.description}</p>
+                      )}
                       <p className="text-xs text-text-secondary">
                         {contribDate.toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' })}
                       </p>
