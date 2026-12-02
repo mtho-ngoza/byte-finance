@@ -193,14 +193,19 @@ export default function ProjectDetailPage({ params }: ProjectDetailPageProps) {
     return dateB.getTime() - dateA.getTime();
   });
 
-  // Group transactions by month
+  // Group transactions by month (current year) or year (older)
+  const currentYear = new Date().getFullYear();
   const groupedTransactions = sortedTransactions.reduce((groups, txn) => {
     const date = parseDate(txn.date);
-    const monthKey = date.toLocaleDateString('en-ZA', { month: 'long', year: 'numeric' });
-    if (!groups[monthKey]) {
-      groups[monthKey] = [];
+    const txnYear = date.getFullYear();
+    // Current year: group by month, older years: group by year
+    const groupKey = txnYear === currentYear
+      ? date.toLocaleDateString('en-ZA', { month: 'long', year: 'numeric' })
+      : txnYear.toString();
+    if (!groups[groupKey]) {
+      groups[groupKey] = [];
     }
-    groups[monthKey].push(txn);
+    groups[groupKey].push(txn);
     return groups;
   }, {} as Record<string, typeof sortedTransactions>);
 
