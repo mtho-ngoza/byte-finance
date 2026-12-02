@@ -14,8 +14,10 @@ interface SharedEventPageProps {
 
 interface EventContribution {
   id: string;
-  contributorName: string;
-  amount: number;
+  type: 'cash' | 'item';
+  contributorName?: string;
+  amount?: number;
+  itemDescription?: string;
   date: unknown;
   note?: string;
 }
@@ -629,44 +631,69 @@ export default function SharedEventPage({ params }: SharedEventPageProps) {
       </div>
 
       {/* Contributions / Izipheko Section */}
-      {(event.contributions || []).length > 0 && (
-        <div className="bg-surface border border-border rounded-xl overflow-hidden">
-          <div className="p-3 border-b border-border">
-            <div className="flex items-center justify-between">
-              <h3 className="font-semibold text-text-primary">Contributions</h3>
-              <span className="text-xs text-text-secondary">
-                <AmountDisplay
-                  amount={(event.contributions || []).reduce((sum, c) => sum + c.amount, 0)}
-                  size="xs"
-                />
-              </span>
+      {(event.contributions || []).length > 0 && (() => {
+        const contributions = event.contributions || [];
+        const cashContributions = contributions.filter(c => c.type === 'cash');
+        const itemContributions = contributions.filter(c => c.type === 'item');
+        const totalCash = cashContributions.reduce((sum, c) => sum + (c.amount || 0), 0);
+
+        return (
+          <div className="bg-surface border border-border rounded-xl overflow-hidden">
+            <div className="p-3 border-b border-border">
+              <div className="flex items-center justify-between">
+                <h3 className="font-semibold text-text-primary">Contributions</h3>
+                <div className="text-xs text-text-secondary text-right">
+                  {cashContributions.length > 0 && (
+                    <span className="text-success"><AmountDisplay amount={totalCash} size="xs" /> cash</span>
+                  )}
+                  {cashContributions.length > 0 && itemContributions.length > 0 && ' · '}
+                  {itemContributions.length > 0 && (
+                    <span>{itemContributions.length} item{itemContributions.length !== 1 ? 's' : ''}</span>
+                  )}
+                </div>
+              </div>
+            </div>
+            <div className="divide-y divide-border">
+              {contributions.map((contribution) => {
+                const contribDate = parseDate(contribution.date);
+                const isCash = contribution.type === 'cash';
+                return (
+                  <div key={contribution.id} className="p-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <p className="text-sm font-medium text-text-primary">
+                            {contribution.contributorName || 'Anonymous'}
+                          </p>
+                          <span className={`px-1.5 py-0.5 rounded text-xs ${
+                            isCash ? 'bg-success/10 text-success' : 'bg-primary/10 text-primary'
+                          }`}>
+                            {isCash ? 'Cash' : 'Item'}
+                          </span>
+                        </div>
+                        {!isCash && contribution.itemDescription && (
+                          <p className="text-sm text-text-primary mt-0.5">{contribution.itemDescription}</p>
+                        )}
+                        {contribution.note && (
+                          <p className="text-xs text-text-secondary">{contribution.note}</p>
+                        )}
+                        <p className="text-xs text-text-secondary">
+                          {contribDate.toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' })}
+                        </p>
+                      </div>
+                      {isCash && (
+                        <p className="text-sm font-medium text-success shrink-0">
+                          <AmountDisplay amount={contribution.amount || 0} size="sm" />
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
-          <div className="divide-y divide-border">
-            {(event.contributions || []).map((contribution) => {
-              const contribDate = parseDate(contribution.date);
-              return (
-                <div key={contribution.id} className="p-3">
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-text-primary">{contribution.contributorName}</p>
-                      {contribution.note && (
-                        <p className="text-xs text-text-secondary">{contribution.note}</p>
-                      )}
-                      <p className="text-xs text-text-secondary">
-                        {contribDate.toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' })}
-                      </p>
-                    </div>
-                    <p className="text-sm font-medium text-success">
-                      <AmountDisplay amount={contribution.amount} size="sm" />
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Modals */}
       {showAddCategory && (
