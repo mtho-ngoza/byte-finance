@@ -213,15 +213,6 @@ export default function SharedProjectPage({ params }: SharedProjectPageProps) {
             </div>
           )}
 
-          {/* Divider & Balance */}
-          <div className="border-t border-border pt-3">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-text-primary">Balance</span>
-              <span className={`text-sm font-bold ${project.currentAmount >= 0 ? 'text-primary' : 'text-error'}`}>
-                <AmountDisplay amount={project.currentAmount} size="sm" />
-              </span>
-            </div>
-          </div>
         </div>
       </div>
 

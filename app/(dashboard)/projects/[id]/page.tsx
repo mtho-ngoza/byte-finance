@@ -344,15 +344,6 @@ export default function ProjectDetailPage({ params }: ProjectDetailPageProps) {
             </div>
           )}
 
-          {/* Divider */}
-          <div className="border-t border-border pt-3">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-text-primary">Balance</span>
-              <span className={`text-sm font-bold ${calculatedBalance >= 0 ? 'text-primary' : 'text-error'}`}>
-                <AmountDisplay amount={calculatedBalance} size="sm" />
-              </span>
-            </div>
-          </div>
         </div>
       </div>
 
