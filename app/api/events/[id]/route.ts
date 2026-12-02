@@ -155,7 +155,16 @@ export async function PATCH(
     if (body.name !== undefined) updateData.name = body.name.trim();
     if (body.description !== undefined) updateData.description = body.description?.trim() || null;
     if (body.eventDate !== undefined) updateData.eventDate = body.eventDate;
-    if (body.linkedProjectId !== undefined) updateData.linkedProjectId = body.linkedProjectId || null;
+    if (body.linkedProjectId !== undefined) {
+      updateData.linkedProjectId = body.linkedProjectId || null;
+      // Store project name for display (denormalized)
+      if (body.linkedProjectId) {
+        const projectDoc = await db.collection(`users/${userId}/projects`).doc(body.linkedProjectId).get();
+        updateData.linkedProjectName = projectDoc.exists ? projectDoc.data()?.name || null : null;
+      } else {
+        updateData.linkedProjectName = null;
+      }
+    }
     if (body.status !== undefined) {
       updateData.status = body.status;
       if (body.status === 'completed') {

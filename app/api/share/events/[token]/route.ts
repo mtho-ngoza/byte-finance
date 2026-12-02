@@ -22,6 +22,9 @@ export async function GET(
   const items = eventData.items || [];
   const categories = eventData.categories || [];
   const todos = eventData.todos || [];
+  const contributions = eventData.contributions || [];
+  const linkedProjectId = eventData.linkedProjectId || null;
+  const linkedProjectName = eventData.linkedProjectName || null;
 
   // Compute totals
   let totalQuoted = 0;
@@ -106,6 +109,9 @@ export async function GET(
       categories,
       items,
       todos,
+      contributions,
+      linkedProjectId,
+      linkedProjectName,
       // Computed values (legacy)
       totalQuoted,
       totalPaid,

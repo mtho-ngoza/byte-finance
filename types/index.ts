@@ -250,6 +250,7 @@ export interface Event {
   description?: string;
   eventDate?: Timestamp;            // When the function takes place
   linkedProjectId?: string;         // Optional link to funding project
+  linkedProjectName?: string;        // Cached project name (for share view)
   status: 'planning' | 'confirmed' | 'in_progress' | 'completed' | 'cancelled';
   notes?: string;
   shareToken?: string;              // Unique token for sharing (e.g., "abc123xyz")

@@ -12,6 +12,14 @@ interface SharedEventPageProps {
   params: Promise<{ token: string }>;
 }
 
+interface EventContribution {
+  id: string;
+  contributorName: string;
+  amount: number;
+  date: unknown;
+  note?: string;
+}
+
 interface SharedEvent {
   id: string;
   ownerId?: string;
@@ -21,6 +29,9 @@ interface SharedEvent {
   status: string;
   categories: EventCategory[];
   items: EventItem[];
+  contributions?: EventContribution[];
+  linkedProjectId?: string;
+  linkedProjectName?: string;
   totalQuoted: number;
   totalPaid: number;
   remaining: number;
@@ -482,6 +493,11 @@ export default function SharedEventPage({ params }: SharedEventPageProps) {
               {eventDate.toLocaleDateString('en-ZA', { day: 'numeric', month: 'long', year: 'numeric' })}
             </p>
           )}
+          {event.linkedProjectName && (
+            <p className="text-xs text-text-secondary mt-0.5">
+              Linked project: {event.linkedProjectName}
+            </p>
+          )}
           {event.description && (
             <p className="text-sm text-text-secondary mt-1">{event.description}</p>
           )}
@@ -605,6 +621,46 @@ export default function SharedEventPage({ params }: SharedEventPageProps) {
           + Add Category
         </button>
       </div>
+
+      {/* Contributions / Izipheko Section */}
+      {(event.contributions || []).length > 0 && (
+        <div className="bg-surface border border-border rounded-xl overflow-hidden">
+          <div className="p-3 border-b border-border">
+            <div className="flex items-center justify-between">
+              <h3 className="font-semibold text-text-primary">Contributions</h3>
+              <span className="text-xs text-text-secondary">
+                <AmountDisplay
+                  amount={(event.contributions || []).reduce((sum, c) => sum + c.amount, 0)}
+                  size="xs"
+                />
+              </span>
+            </div>
+          </div>
+          <div className="divide-y divide-border">
+            {(event.contributions || []).map((contribution) => {
+              const contribDate = parseDate(contribution.date);
+              return (
+                <div key={contribution.id} className="p-3">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-text-primary">{contribution.contributorName}</p>
+                      {contribution.note && (
+                        <p className="text-xs text-text-secondary">{contribution.note}</p>
+                      )}
+                      <p className="text-xs text-text-secondary">
+                        {contribDate.toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' })}
+                      </p>
+                    </div>
+                    <p className="text-sm font-medium text-success">
+                      <AmountDisplay amount={contribution.amount} size="sm" />
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Modals */}
       {showAddCategory && (

@@ -57,7 +57,7 @@ export async function PATCH(
       if (body.parentId && descendants.includes(body.parentId)) {
         return NextResponse.json({ error: 'Cannot set parent to a descendant category' }, { status: 400 });
       }
-      categories[categoryIndex].parentId = body.parentId || undefined;
+      categories[categoryIndex].parentId = body.parentId || null;
     }
 
     const activity = createActivityEntry({
