@@ -102,7 +102,7 @@ export async function DELETE(
     actorId: userId,
     targetId: itemId,
     targetName: item.name,
-    details: { amount: deletedPayment.amount, paymentId, refundedToProject: deletedPayment.fundedFromProject },
+    details: { amount: deletedPayment.amount, paymentId, refundedToProject: deletedPayment.fundedFromProject || false },
   });
 
   await docRef.update({

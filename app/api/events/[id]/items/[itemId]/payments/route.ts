@@ -142,7 +142,7 @@ export async function POST(
     actorId: userId,
     targetId: itemId,
     targetName: item.name,
-    details: { amount: body.amount, paymentId, fundedFromProject: fundedFromProject && linkedProjectId },
+    details: { amount: body.amount, paymentId, fundedFromProject: !!(fundedFromProject && linkedProjectId) },
   });
 
   await docRef.update({
