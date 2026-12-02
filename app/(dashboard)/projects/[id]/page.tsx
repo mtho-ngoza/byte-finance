@@ -365,40 +365,46 @@ export default function ProjectDetailPage({ params }: ProjectDetailPageProps) {
               const progressPercent = event.totalQuoted > 0
                 ? Math.round((event.totalPaid / event.totalQuoted) * 100)
                 : 0;
-              const remaining = event.totalQuoted - event.totalPaid;
+
+              const statusColors: Record<string, string> = {
+                planning: 'bg-blue-500/10 text-blue-500',
+                confirmed: 'bg-primary/10 text-primary',
+                in_progress: 'bg-yellow-500/10 text-yellow-500',
+                completed: 'bg-success/10 text-success',
+                cancelled: 'bg-text-secondary/10 text-text-secondary',
+              };
 
               return (
                 <Link
                   key={event.id}
                   href={`/events/${event.id}`}
-                  className="block bg-surface border border-border rounded-xl p-3 hover:border-primary/50 transition-colors"
+                  className="flex items-center justify-between gap-3 bg-surface border border-border rounded-xl p-3 hover:border-primary/50 transition-colors"
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-3 min-w-0">
+                    {/* Progress circle */}
+                    <div className="relative w-10 h-10 shrink-0">
+                      <svg className="w-10 h-10 -rotate-90" viewBox="0 0 36 36">
+                        <circle cx="18" cy="18" r="15" fill="none" stroke="currentColor" strokeWidth="3" className="text-background" />
+                        <circle
+                          cx="18" cy="18" r="15" fill="none" stroke="currentColor" strokeWidth="3"
+                          strokeDasharray={`${progressPercent} 100`}
+                          className={progressPercent === 100 ? 'text-success' : 'text-primary'}
+                        />
+                      </svg>
+                      <span className="absolute inset-0 flex items-center justify-center text-xs font-medium text-text-primary">
+                        {progressPercent}%
+                      </span>
+                    </div>
+                    <div className="min-w-0">
                       <p className="text-sm font-medium text-text-primary truncate">{event.name}</p>
-                      <p className="text-xs text-text-secondary capitalize">{event.status.replace('_', ' ')}</p>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <p className="text-sm font-medium text-text-primary">
-                        <AmountDisplay amount={event.totalPaid} size="sm" />
-                      </p>
-                      <p className="text-xs text-text-secondary">
-                        of <AmountDisplay amount={event.totalQuoted} size="xs" />
-                      </p>
+                      <span className={`inline-block px-1.5 py-0.5 rounded text-xs font-medium ${statusColors[event.status] || statusColors.planning}`}>
+                        {event.status.replace('_', ' ')}
+                      </span>
                     </div>
                   </div>
-                  <div className="mt-2">
-                    <div className="flex justify-between text-xs text-text-secondary mb-1">
-                      <span>{progressPercent}% paid</span>
-                      <span><AmountDisplay amount={remaining} size="xs" /> remaining</span>
-                    </div>
-                    <div className="h-1.5 bg-background rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-primary rounded-full transition-all"
-                        style={{ width: `${progressPercent}%` }}
-                      />
-                    </div>
-                  </div>
+                  <svg className="w-5 h-5 text-text-secondary shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                  </svg>
                 </Link>
               );
             })}
