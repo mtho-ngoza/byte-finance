@@ -278,44 +278,82 @@ export default function ProjectDetailPage({ params }: ProjectDetailPageProps) {
         />
       )}
 
-      {/* Pool balance */}
-      <div className="bg-surface border border-border rounded-xl p-4">
-        <p className="text-xs text-text-secondary mb-1">Current Pool Balance</p>
-        <AmountDisplay amount={calculatedBalance} size="lg" />
-        {project.targetAmount && project.targetAmount > 0 && (
-          <div className="mt-2">
-            <div className="flex justify-between text-xs text-text-secondary mb-1">
-              <span>Target</span>
-              <AmountDisplay amount={project.targetAmount} size="xs" />
+      {/* Pool Summary - Money Flow */}
+      <div className="bg-surface border border-border rounded-xl overflow-hidden">
+        {/* Available Balance - Hero */}
+        <div className="p-4 border-b border-border">
+          <p className="text-xs text-text-secondary mb-1">Available Balance</p>
+          <p className={`text-2xl font-bold ${calculatedBalance >= 0 ? 'text-primary' : 'text-error'}`}>
+            <AmountDisplay amount={calculatedBalance} size="lg" />
+          </p>
+          {project.targetAmount && project.targetAmount > 0 && (
+            <div className="mt-3">
+              <div className="flex justify-between text-xs text-text-secondary mb-1">
+                <span>Target</span>
+                <AmountDisplay amount={project.targetAmount} size="xs" />
+              </div>
+              <div className="h-1.5 bg-background rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-primary rounded-full transition-all"
+                  style={{ width: `${Math.min(100, (totalContributions / project.targetAmount) * 100)}%` }}
+                />
+              </div>
+              <p className="text-xs text-text-secondary mt-1">
+                {Math.round((totalContributions / project.targetAmount) * 100)}% of target raised
+              </p>
             </div>
-            <div className="h-1.5 bg-background rounded-full overflow-hidden">
-              <div
-                className="h-full bg-primary rounded-full transition-all"
-                style={{ width: `${Math.min(100, (calculatedBalance / project.targetAmount) * 100)}%` }}
-              />
+          )}
+        </div>
+
+        {/* Money Flow Breakdown */}
+        <div className="p-4 space-y-3">
+          {/* Total Raised */}
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="w-2 h-2 rounded-full bg-success"></div>
+              <span className="text-sm text-text-primary">Total Raised</span>
             </div>
+            <span className="text-sm font-medium text-success">
+              +<AmountDisplay amount={totalContributions} size="sm" />
+            </span>
           </div>
-        )}
-        <div className="flex gap-4 mt-3 pt-3 border-t border-border">
-          <div className="flex-1">
-            <p className="text-xs text-text-secondary">Total In</p>
-            <p className="text-sm font-medium text-success">+<AmountDisplay amount={totalContributions} size="sm" /></p>
-          </div>
-          <div className="flex-1">
-            <p className="text-xs text-text-secondary">Total Out</p>
-            <p className="text-sm font-medium text-error">-<AmountDisplay amount={totalOutflows} size="sm" /></p>
+
+          {/* Event Expenses */}
+          {totalEventPayments > 0 && (
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-2 h-2 rounded-full bg-primary"></div>
+                <span className="text-sm text-text-primary">Event Expenses</span>
+              </div>
+              <span className="text-sm font-medium text-error">
+                -<AmountDisplay amount={totalEventPayments} size="sm" />
+              </span>
+            </div>
+          )}
+
+          {/* Other Payments */}
+          {totalPayments > 0 && (
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-2 h-2 rounded-full bg-text-secondary"></div>
+                <span className="text-sm text-text-primary">Other Payments</span>
+              </div>
+              <span className="text-sm font-medium text-error">
+                -<AmountDisplay amount={totalPayments} size="sm" />
+              </span>
+            </div>
+          )}
+
+          {/* Divider */}
+          <div className="border-t border-border pt-3">
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-medium text-text-primary">Balance</span>
+              <span className={`text-sm font-bold ${calculatedBalance >= 0 ? 'text-primary' : 'text-error'}`}>
+                <AmountDisplay amount={calculatedBalance} size="sm" />
+              </span>
+            </div>
           </div>
         </div>
-        {totalEventPayments > 0 && (
-          <div className="flex gap-4 mt-2 text-xs text-text-secondary">
-            <div className="flex-1">
-              <span>Direct: <AmountDisplay amount={totalPayments} size="xs" className="inline" /></span>
-            </div>
-            <div className="flex-1">
-              <span>Events: <AmountDisplay amount={totalEventPayments} size="xs" className="inline text-primary" /></span>
-            </div>
-          </div>
-        )}
       </div>
 
       {/* Linked Events */}

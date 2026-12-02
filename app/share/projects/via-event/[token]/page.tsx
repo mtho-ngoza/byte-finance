@@ -106,11 +106,6 @@ export default function SharedProjectPage({ params }: SharedProjectPageProps) {
 
   if (!project) return null;
 
-  const progressPercent = project.targetAmount > 0
-    ? Math.min(100, Math.round((project.currentAmount / project.targetAmount) * 100))
-    : 0;
-
-  const remaining = project.targetAmount - project.currentAmount;
   const deadline = project.deadline ? parseDate(project.deadline) : null;
 
   const statusColors: Record<string, string> = {
@@ -151,63 +146,83 @@ export default function SharedProjectPage({ params }: SharedProjectPageProps) {
         )}
       </div>
 
-      {/* Progress Card */}
-      <div className="bg-surface border border-border rounded-xl p-4">
-        <div className="text-center mb-4">
-          <p className="text-xs text-text-secondary mb-1">Amount Raised</p>
-          <p className="text-2xl font-bold text-primary">
+      {/* Pool Summary - Money Flow */}
+      <div className="bg-surface border border-border rounded-xl overflow-hidden">
+        {/* Available Balance - Hero */}
+        <div className="p-4 border-b border-border">
+          <p className="text-xs text-text-secondary mb-1">Available Balance</p>
+          <p className={`text-2xl font-bold ${project.currentAmount >= 0 ? 'text-primary' : 'text-error'}`}>
             <AmountDisplay amount={project.currentAmount} size="lg" />
           </p>
-          <p className="text-sm text-text-secondary">
-            of <AmountDisplay amount={project.targetAmount} size="sm" /> target
-          </p>
+          {project.targetAmount > 0 && (
+            <div className="mt-3">
+              <div className="flex justify-between text-xs text-text-secondary mb-1">
+                <span>Target</span>
+                <AmountDisplay amount={project.targetAmount} size="xs" />
+              </div>
+              <div className="h-1.5 bg-background rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-primary rounded-full transition-all"
+                  style={{ width: `${Math.min(100, (project.summary.totalContributions / project.targetAmount) * 100)}%` }}
+                />
+              </div>
+              <p className="text-xs text-text-secondary mt-1">
+                {Math.round((project.summary.totalContributions / project.targetAmount) * 100)}% of target raised
+              </p>
+            </div>
+          )}
         </div>
 
-        {/* Progress Bar */}
-        <div className="mb-3">
-          <div className="h-3 bg-background rounded-full overflow-hidden">
-            <div
-              className="h-full bg-primary rounded-full transition-all"
-              style={{ width: `${progressPercent}%` }}
-            />
-          </div>
-          <div className="flex justify-between text-xs text-text-secondary mt-1">
-            <span>{progressPercent}% funded</span>
-            <span>
-              {remaining > 0 ? (
-                <><AmountDisplay amount={remaining} size="xs" /> to go</>
-              ) : (
-                <span className="text-success">Goal reached!</span>
-              )}
+        {/* Money Flow Breakdown */}
+        <div className="p-4 space-y-3">
+          {/* Total Raised */}
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="w-2 h-2 rounded-full bg-success"></div>
+              <span className="text-sm text-text-primary">Total Raised</span>
+              <span className="text-xs text-text-secondary">({project.summary.contributionCount} contributions)</span>
+            </div>
+            <span className="text-sm font-medium text-success">
+              +<AmountDisplay amount={project.summary.totalContributions} size="sm" />
             </span>
           </div>
-        </div>
 
-        {/* Stats */}
-        <div className="grid grid-cols-2 gap-3 pt-3 border-t border-border">
-          <div className="text-center">
-            <p className="text-lg font-semibold text-text-primary">{project.summary.contributionCount}</p>
-            <p className="text-xs text-text-secondary">Contributions</p>
-          </div>
-          <div className="text-center">
-            <p className="text-lg font-semibold text-success">
-              <AmountDisplay amount={project.summary.totalContributions} size="sm" />
-            </p>
-            <p className="text-xs text-text-secondary">Total Raised</p>
-          </div>
-        </div>
-
-        {/* Event Payments Info */}
-        {project.summary.totalEventPayments > 0 && (
-          <div className="mt-3 pt-3 border-t border-border">
-            <div className="flex justify-between text-sm">
-              <span className="text-text-secondary">Used for event expenses:</span>
-              <span className="text-error">
+          {/* Event Expenses */}
+          {project.summary.totalEventPayments > 0 && (
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-2 h-2 rounded-full bg-primary"></div>
+                <span className="text-sm text-text-primary">Event Expenses</span>
+              </div>
+              <span className="text-sm font-medium text-error">
                 -<AmountDisplay amount={project.summary.totalEventPayments} size="sm" />
               </span>
             </div>
+          )}
+
+          {/* Other Payments */}
+          {project.summary.totalPayments > 0 && (
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-2 h-2 rounded-full bg-text-secondary"></div>
+                <span className="text-sm text-text-primary">Other Payments</span>
+              </div>
+              <span className="text-sm font-medium text-error">
+                -<AmountDisplay amount={project.summary.totalPayments} size="sm" />
+              </span>
+            </div>
+          )}
+
+          {/* Divider & Balance */}
+          <div className="border-t border-border pt-3">
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-medium text-text-primary">Balance</span>
+              <span className={`text-sm font-bold ${project.currentAmount >= 0 ? 'text-primary' : 'text-error'}`}>
+                <AmountDisplay amount={project.currentAmount} size="sm" />
+              </span>
+            </div>
           </div>
-        )}
+        </div>
       </div>
 
       {/* Contributions List */}
