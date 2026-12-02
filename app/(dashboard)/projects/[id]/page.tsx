@@ -887,6 +887,7 @@ function ProjectEditForm({
   const [type, setType] = useState(project.type);
   const [targetAmount, setTargetAmount] = useState(project.targetAmount || 0);
   const [status, setStatus] = useState(project.status);
+  const [showContributorNames, setShowContributorNames] = useState(project.shareSettings?.showContributorNames || false);
   const [saving, setSaving] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -903,6 +904,7 @@ function ProjectEditForm({
         type,
         targetAmount: targetAmount || null,
         status,
+        shareSettings: { showContributorNames },
       });
     } finally {
       setSaving(false);
@@ -971,6 +973,23 @@ function ProjectEditForm({
           <div>
             <label className="block text-xs text-text-secondary mb-1">Target Amount (optional)</label>
             <CurrencyInput value={targetAmount} onChange={setTargetAmount} />
+          </div>
+
+          {/* Share Settings */}
+          <div className="bg-background rounded-lg p-3">
+            <p className="text-xs text-text-secondary mb-2">Share Settings</p>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={showContributorNames}
+                onChange={(e) => setShowContributorNames(e.target.checked)}
+                className="w-4 h-4 rounded border-border text-primary focus:ring-primary"
+              />
+              <span className="text-sm text-text-primary">Show contributor names in share view</span>
+            </label>
+            <p className="text-xs text-text-secondary mt-1 pl-6">
+              When enabled, guests viewing via event share link can see who contributed
+            </p>
           </div>
 
           <div className="flex gap-2 pt-2">

@@ -37,6 +37,7 @@ export async function GET(
 
   const projectData = projectDoc.data()!;
   const transactions = projectData.transactions || [];
+  const showContributorNames = projectData.shareSettings?.showContributorNames === true;
 
   // Calculate totals
   const totalContributions = transactions
@@ -76,9 +77,12 @@ export async function GET(
           id: t.id,
           amount: t.amount,
           description: t.description,
-          contributorName: t.contributorName,
+          // Only include contributor name if setting is enabled
+          contributorName: showContributorNames ? t.contributorName : undefined,
           date: t.date,
         })),
+      // Share settings for the UI to know what's configured
+      showContributorNames,
       // Event context
       linkedEventName: eventData.name,
       // Flag to indicate this is a shared view

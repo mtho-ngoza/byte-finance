@@ -75,6 +75,14 @@ export async function PATCH(
     }
     if (body.priority !== undefined) updateData.priority = body.priority;
     if (body.notes !== undefined) updateData.notes = body.notes?.trim() || null;
+    if (body.shareSettings !== undefined) {
+      // Merge share settings
+      const currentData = doc.data()!;
+      updateData.shareSettings = {
+        ...(currentData.shareSettings || {}),
+        ...body.shareSettings,
+      };
+    }
 
     await docRef.update(updateData);
 

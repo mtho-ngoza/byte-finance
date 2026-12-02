@@ -210,6 +210,11 @@ export interface Project {
   // Status
   status: 'active' | 'completed' | 'paused' | 'archived';
 
+  // Share settings
+  shareSettings?: {
+    showContributorNames?: boolean;  // Show contributor names in share view (default: false)
+  };
+
   // Metadata
   priority: 'high' | 'medium' | 'low';
   notes?: string;
